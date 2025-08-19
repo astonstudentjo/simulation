@@ -1,0 +1,21 @@
+{
+  "seed": 123,
+  "num_agents": 700,
+  "tick_limit": 2500,
+  "reaction_time": {"min": 5, "max": 90},
+  "walking_speed": {"mean": 1.0, "sd": 0.3},
+  "panic_prob": 0.12,
+  "panic_boost": 0.4,
+  "group_size_dist": [1, 1, 2, 2, 3, 4, 5, 6],
+  "exit_preference": "nearest_or_familiar",
+  "smoke_penalty": 0.5,
+  "blocked_exits": [2],
+  "alarm_delay_ticks": 20,
+  "hazards": [
+    {"x": 25, "y": 15, "radius": 5, "type": "smoke"},
+    {"x": 35, "y": 10, "radius": 4, "type": "fire"}
+  ],
+  "stadium_width": 40,
+  "stadium_height": 30,
+  "scenario": "maximum_capacity_test"
+}

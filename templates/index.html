@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stadium Evacuation Simulation</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+        
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .simulation-controls {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+        
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .value-display {
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        
+        .simulation-area {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px dashed #667eea;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .simulation-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+        
+        .simulation-area h3 {
+            margin: 0 0 20px 0;
+            color: #2c3e50;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 5px 0;
+            transition: transform 0.2s ease;
+            display: block;
+            text-align: center;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn-export {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+        }
+        
+        .instruction-box {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .instruction-box h4 {
+            color: #2c3e50;
+            margin: 0 0 15px 0;
+            font-size: 1.2em;
+            text-align: center;
+        }
+        
+        .instruction-box p {
+            margin: 8px 0;
+            color: #495057;
+            line-height: 1.5;
+        }
+        
+        .instruction-box strong {
+            color: #2c3e50;
+        }
+        
+        .instruction-box em {
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            width: 100%;
+        }
+        
+        .button-group .btn {
+            width: 100%;
+            max-width: 300px;
+            margin: 0;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-size: 1.1em;
+            padding: 15px 30px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .stats-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .stats-header h3 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 0.95em;
+            color: #555;
+            background: rgba(255,255,255,0.8);
+            padding: 10px 20px;
+            border-radius: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ccc;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+        }
+        
+        .status-dot.active {
+            background: #00ff00;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-dot.error {
+            background: #ff0000;
+        }
+        
+        .status-dot.completed {
+            background: #27ae60;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            border-top: 4px solid #667eea;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        
+        .stat-card h4 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            font-size: 1.1em;
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 15px 0;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .legend {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .legend h3 {
+            margin: 0 0 20px 0;
+            color: #2c3e50;
+            text-align: center;
+        }
+        
+        .legend-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #ddd;
+        }
+        
+        .legend-color.square {
+            border-radius: 5px;
+        }
+        
+        .footer {
+            background: #2c3e50;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+        }
+        
+        .stats-section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+        
+        .stats-section h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.4em;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                padding: 15px;
+            }
+            
+            .content {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .button-group {
+                width: 100%;
+            }
+            
+            .button-group .btn {
+                max-width: 100%;
+                margin: 5px 0;
+            }
+            
+            .instruction-box {
+                padding: 15px;
+                margin-bottom: 20px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Stadium Evacuation Simulation</h1>
+            <p>Agent-based simulation for emergency evacuation planning and analysis</p>
+        </div>
+        
+        <div class="content">
+            <div class="simulation-controls">
+                <h3>Simulation Parameters</h3>
+                
+                        <div class="control-group">
+            <label for="num-agents">Number of Agents: <span class="value-display" id="num-agents-value">100</span></label>
+            <input type="range" id="num-agents" min="100" max="5000" value="100" step="100">
+        </div>
+                
+                <div class="control-group">
+                    <label for="grid-width">Grid Width: <span class="value-display" id="grid-width-value">60</span></label>
+                    <input type="range" id="grid-width" min="20" max="100" value="60" step="5">
+                </div>
+                
+                <div class="control-group">
+                    <label for="grid-height">Grid Height: <span class="value-display" id="grid-height-value">50</span></label>
+                    <input type="range" id="grid-height" min="20" max="100" value="50" step="5">
+                </div>
+                
+                <div class="control-group">
+                    <label for="num-exits">Number of Exits: <span class="value-display" id="num-exits-value">8</span></label>
+                    <input type="range" id="num-exits" min="1" max="10" value="8" step="1">
+                </div>
+                
+                <div class="control-group">
+                    <label for="obstacle-density">Obstacle Density: <span class="value-display" id="obstacle-density-value">0.1</span></label>
+                    <input type="range" id="obstacle-density" min="0" max="0.3" value="0.1" step="0.05">
+                </div>
+                
+                <div class="control-group">
+                    <label for="panic-factor">Panic Factor: <span class="value-display" id="panic-factor-value">0.5</span></label>
+                    <input type="range" id="panic-factor" min="0" max="1" value="0.5" step="0.1">
+                </div>
+                
+                <div class="control-group">
+                    <label for="num-staff">Number of Staff: <span class="value-display" id="num-staff-value">20</span></label>
+                    <input type="range" id="num-staff" min="5" max="100" value="20" step="5">
+                </div>
+                
+                <div class="control-group">
+                    <label for="num-hazards">Number of Hazards: <span class="value-display" id="num-hazards-value">5</span></label>
+                    <input type="range" id="num-hazards" min="1" max="20" value="5" step="1">
+                </div>
+                
+                <div class="control-group">
+                    <label for="base-speed">Base Speed: <span class="value-display" id="base-speed-value">1.0</span></label>
+                    <input type="range" id="base-speed" min="0.5" max="3.0" value="1.0" step="0.1">
+                </div>
+                
+                <div class="control-group">
+                    <label for="reaction-delay">Reaction Delay: <span class="value-display" id="reaction-delay-value">10</span></label>
+                    <input type="range" id="reaction-delay" min="1" max="30" value="10" step="1">
+                </div>
+                
+                <div class="control-group">
+                    <label for="panic-threshold">Panic Threshold: <span class="value-display" id="panic-threshold-value">0.7</span></label>
+                    <input type="range" id="panic-threshold" min="0.1" max="1.0" value="0.7" step="0.1">
+                </div>
+            </div>
+            
+            <div class="control-section">
+                <h3>Simulation Controls</h3>
+                
+                <div class="instruction-box">
+                    <h4>🚀 How to Start Simulation</h4>
+                    <p><strong>Step 1:</strong> Click "View Mesa Visualization" to open the simulation grid</p>
+                    <p><strong>Step 2:</strong> In the Mesa page, click "Launch Simulation" to start the evacuation</p>
+                    <p><strong>Step 3:</strong> Watch agents move in real-time on the grid as they evacuate</p>
+                    <p><em>Note: The simulation runs automatically once launched. You can use Step/Stop controls in the Mesa interface.</em></p>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="window.location.href='/mesa'">
+                        🏟️ View Mesa Visualization
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetSimulation()">
+                        🔄 Reset Simulation
+                    </button>
+                    <button class="btn btn-warning" onclick="testModel()">
+                        🧪 Test Model
+                    </button>
+                    <button class="btn btn-success" onclick="exportCSV()">
+                        📊 Export CSV
+                    </button>
+                </div>
+            </div>
+            
+            <div class="stats-section">
+                <h3>Live Simulation Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-agents">0</div>
+                        <div class="stat-label">Total Agents</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="evacuated-agents">0</div>
+                        <div class="stat-label">Evacuated</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="remaining-agents">0</div>
+                        <div class="stat-label">Remaining</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="progress">0%</div>
+                        <div class="stat-label">Progress</div>
+                    </div>
+                </div>
+                <div class="status-indicator" id="stats-status">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Waiting for simulation...</span>
+                </div>
+            </div>
+            
+            <div class="legend">
+                <h3>Simulation Legend</h3>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #0066FF;"></div>
+                        <span>Active Person</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #00FF00;"></div>
+                        <span>Evacuated Person</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color square" style="background: #FFA500;"></div>
+                        <span>Staff/Exit</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color square" style="background: #FF0000;"></div>
+                        <span>Hazard/Obstacle</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>&copy; 2024 Stadium Evacuation Simulation | Built with Flask and Mesa Framework</p>
+        </div>
+    </div>
+    
+    <script>
+        // Initialize page when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check initial simulation status
+            checkInitialSimulationStatus();
+            
+            // Start monitoring simulation status
+            startSimulationMonitoring();
+            
+            // Add event listeners for all parameter sliders
+            setupParameterSliders();
+        });
+        
+        // Setup event listeners for parameter sliders
+        function setupParameterSliders() {
+            const sliders = [
+                'num-agents', 'grid-width', 'grid-height', 'num-exits', 
+                'obstacle-density', 'panic-factor', 'num-staff', 'num-hazards',
+                'base-speed', 'reaction-delay', 'panic-threshold'
+            ];
+            
+            sliders.forEach(sliderId => {
+                const slider = document.getElementById(sliderId);
+                const valueDisplay = document.getElementById(sliderId + '-value');
+                
+                if (slider && valueDisplay) {
+                    // Update display when slider changes
+                    slider.addEventListener('input', function() {
+                        valueDisplay.textContent = this.value;
+                        
+                        // Auto-update Flask server parameters when slider changes
+                        updateFlaskServerParametersFromSliders();
+                    });
+                    
+                    // Initialize display with current value
+                    valueDisplay.textContent = slider.value;
+                }
+            });
+        }
+        
+        // Update Flask server parameters from current slider values
+        function updateFlaskServerParametersFromSliders() {
+            const params = {
+                num_agents: parseInt(document.getElementById('num-agents').value) || 100,
+                grid_width: parseInt(document.getElementById('grid-width').value) || 60,
+                grid_height: parseInt(document.getElementById('grid-height').value) || 50,
+                num_staff: parseInt(document.getElementById('num-staff').value) || 20,
+                num_hazards: parseInt(document.getElementById('num-hazards').value) || 5,
+                base_speed: parseFloat(document.getElementById('base-speed').value) || 1.0,
+                reaction_delay: parseInt(document.getElementById('reaction-delay').value) || 10,
+                panic_threshold: parseFloat(document.getElementById('panic-threshold').value) || 0.7
+            };
+            
+            // Update Flask server parameters
+            updateFlaskServerParameters(params);
+        }
+        
+        // Check initial simulation status
+        function checkInitialSimulationStatus() {
+            fetch('/api/simulation-status')
+                .then(response => response.json())
+                .then(data => {
+                    updateSimulationStats(data.data);
+                    updateStatusIndicator(data.status);
+                })
+                .catch(error => {
+                    console.error('Error checking simulation status:', error);
+                });
+        }
+        
+        // Update simulation statistics
+        function updateSimulationStats(data) {
+            if (data) {
+                document.getElementById('total-agents').textContent = data.total_agents || 0;
+                document.getElementById('evacuated-agents').textContent = data.evacuated_agents || 0;
+                document.getElementById('remaining-agents').textContent = (data.total_agents || 0) - (data.evacuated_agents || 0);
+                document.getElementById('progress').textContent = Math.round((data.evacuation_progress || 0) * 100) + '%';
+                
+                // If simulation completed, show completion message
+                if (data.simulation_complete) {
+                    updateStatusIndicator('completed');
+                }
+            }
+        }
+        
+        // Update status indicator
+        function updateStatusIndicator(status) {
+            const statusDot = document.querySelector('#stats-status .status-dot');
+            const statusText = document.querySelector('#stats-status .status-text');
+            
+            if (statusDot && statusText) {
+                // Remove all classes
+                statusDot.classList.remove('active', 'error', 'completed');
+                
+                if (status === 'running') {
+                    statusDot.classList.add('active');
+                    statusText.textContent = 'Simulation Running';
+                } else if (status === 'stopped') {
+                    statusText.textContent = 'Simulation Stopped';
+                } else if (status === 'completed') {
+                    statusDot.classList.add('completed');
+                    statusText.textContent = 'Simulation Completed!';
+                } else if (status === 'error') {
+                    statusDot.classList.add('error');
+                    statusText.textContent = 'Error';
+                }
+            }
+        }
+        
+        // Start monitoring simulation status
+        function startSimulationMonitoring() {
+            // Check status every 3 seconds
+            setInterval(() => {
+                fetch('/api/simulation-status')
+                    .then(response => response.json())
+                    .then(data => {
+                        updateSimulationStats(data.data);
+                        updateStatusIndicator(data.status);
+                    })
+                    .catch(error => {
+                        console.error('Error monitoring simulation:', error);
+                    });
+            }, 3000);
+        }
+        
+        function testModel() {
+            const params = {
+                num_agents: parseInt(document.getElementById('num-agents').value) || 100,
+                grid_width: parseInt(document.getElementById('grid-width').value) || 60,
+                grid_height: parseInt(document.getElementById('grid-height').value) || 50,
+                num_staff: parseInt(document.getElementById('num-staff').value) || 20,
+                num_hazards: parseInt(document.getElementById('num-hazards').value) || 5,
+                base_speed: parseFloat(document.getElementById('base-speed').value) || 1.0,
+                reaction_delay: parseInt(document.getElementById('reaction-delay').value) || 10,
+                panic_threshold: parseFloat(document.getElementById('panic-threshold').value) || 0.7
+            };
+            
+            // Save parameters to localStorage for Mesa page to use
+            localStorage.setItem('simulationParameters', JSON.stringify(params));
+            
+            // Also update the Flask server's current parameters
+            updateFlaskServerParameters(params);
+            
+            fetch('/api/test-model', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    num_agents: parseInt(document.getElementById('num-agents').value) || 100,
+                    grid_width: parseInt(document.getElementById('grid-width').value) || 60,
+                    grid_height: parseInt(document.getElementById('grid-height').value) || 50,
+                    num_exits: parseInt(document.getElementById('num-exits').value) || 8,
+                    obstacle_density: parseFloat(document.getElementById('obstacle-density').value) || 0.1,
+                    panic_factor: parseFloat(document.getElementById('panic-factor').value) || 0.5
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const results = data.test_results;
+                    alert(`Model test passed!\n\n` +
+                          `Agents placed: ${results.agents_placed}\n` +
+                          `Evacuated count: ${results.evacuated_count}\n` +
+                          `Evacuation progress: ${Math.round(results.evacuation_progress * 100)}%\n` +
+                          `Model running: ${results.model_running}`);
+                } else {
+                    alert('Model test failed: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error testing model: ' + error.message);
+            });
+        }
+        
+        // Update Flask server parameters
+        function updateFlaskServerParameters(params) {
+            fetch('/api/update-parameters', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(params)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    console.log('Flask server parameters updated successfully');
+                } else {
+                    console.warn('Failed to update Flask server parameters:', data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error updating Flask server parameters:', error);
+            });
+        }
+        
+
+        
+        function resetSimulation() {
+            // Clear saved parameters
+            localStorage.removeItem('simulationParameters');
+            
+            // Reset all sliders to default values
+            document.getElementById('num-agents').value = 100;
+            document.getElementById('grid-width').value = 60;
+            document.getElementById('grid-height').value = 50;
+            document.getElementById('num-exits').value = 8;
+            document.getElementById('num-staff').value = 20;
+            document.getElementById('num-hazards').value = 5;
+            document.getElementById('base-speed').value = 1.0;
+            document.getElementById('reaction-delay').value = 10;
+            document.getElementById('panic-threshold').value = 0.7;
+            document.getElementById('obstacle-density').value = 0.1;
+            document.getElementById('panic-factor').value = 0.5;
+            
+            // Update all value displays
+            document.querySelectorAll('input[type="range"]').forEach(slider => {
+                const valueDisplay = document.getElementById(slider.id + '-value');
+                if (valueDisplay) {
+                    valueDisplay.textContent = slider.value;
+                }
+            });
+            
+            // Update Flask server with default parameters
+            const defaultParams = {
+                num_agents: 100,
+                grid_width: 60,
+                grid_height: 50,
+                num_staff: 20,
+                num_hazards: 5,
+                base_speed: 1.0,
+                reaction_delay: 10,
+                panic_threshold: 0.7
+            };
+            updateFlaskServerParameters(defaultParams);
+            
+            // Stop any running monitoring
+            if (window.statsMonitor) {
+                clearInterval(window.statsMonitor);
+                window.statsMonitor = null;
+            }
+            
+            // Reset stats display
+            document.getElementById('total-agents').textContent = '0';
+            document.getElementById('evacuated-agents').textContent = '0';
+            document.getElementById('remaining-agents').textContent = '0';
+            document.getElementById('progress').textContent = '0%';
+            
+            // Reset status indicator
+            updateStatusIndicator('inactive'); // Assuming 'inactive' is the default state
+        }
+        
+
+        
+        function exportCSV() {
+            // Create a download link
+            const link = document.createElement('a');
+            link.href = '/api/export-data';
+            link.download = `evacuation_data_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.csv`;
+            
+            // Trigger download
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function viewMesaVisualization() {
+            // Open Mesa visualization in a new tab
+            window.open('/mesa', '_blank');
+        }
+        
+
+    </script>
+</body>
+</html>

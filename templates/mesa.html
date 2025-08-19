@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mesa Visualization - Stadium Evacuation Simulation</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2em;
+            font-weight: 300;
+        }
+        
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+            font-size: 1em;
+        }
+        
+        .content {
+            padding: 30px;
+            display: flex;
+            gap: 30px;
+        }
+        
+        .visualization-panel {
+            flex: 2;
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .control-panel {
+            flex: 1;
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 5px solid #764ba2;
+        }
+        
+        .grid-container {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            overflow: auto;
+            max-height: 600px;
+        }
+        
+        .simulation-grid {
+            display: inline-block;
+            border: 1px solid #ccc;
+            background: #f0f0f0;
+            max-width: 100%;
+            overflow: auto;
+        }
+        
+        .grid-row {
+            display: flex;
+            height: 8px;
+        }
+        
+        .grid-cell {
+            width: 8px;
+            height: 8px;
+            border: 1px solid #e0e0e0;
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .agent {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 1px solid #333;
+        }
+        
+        .agent.square {
+            border-radius: 2px;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 5px;
+            transition: transform 0.2s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn.stop {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+        
+        .btn.step {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+        }
+        
+        .stats {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .stats h3 {
+            margin: 0 0 15px 0;
+            color: #2c3e50;
+            text-align: center;
+        }
+        
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .stat-label {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .stat-value {
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .legend {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .legend h3 {
+            margin: 0 0 15px 0;
+            color: #2c3e50;
+            text-align: center;
+        }
+        
+        .legend-items {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 1px solid #333;
+        }
+        
+        .legend-color.square {
+            border-radius: 2px;
+        }
+        
+        .back-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .back-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        
+        .back-link a:hover {
+            text-decoration: underline;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+        
+        .status-dot.active {
+            background: #27ae60;
+        }
+        
+        .status-dot.error {
+            background: #e74c3c;
+        }
+        
+        .status-dot.completed {
+            background: #27ae60;
+        }
+        
+        .status-text {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        @media (max-width: 1200px) {
+            .content {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .visualization-panel,
+            .control-panel {
+                flex: none;
+                width: 100%;
+            }
+            
+            .grid-container {
+                max-height: 400px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 1.5em;
+            }
+            
+            .grid-container {
+                max-height: 300px;
+                padding: 10px;
+            }
+            
+            .grid-cell {
+                width: 6px;
+                height: 6px;
+            }
+            
+            .grid-row {
+                height: 6px;
+            }
+            
+            .btn {
+                padding: 10px 20px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏟️ Mesa Visualization</h1>
+            <p>Real-time Stadium Evacuation Simulation Grid</p>
+        </div>
+        
+        <div class="content">
+            <div class="visualization-panel">
+                <h2>Simulation Grid</h2>
+                <div class="grid-container">
+                    <div id="simulation-grid" class="simulation-grid">
+                        <!-- Grid will be generated here -->
+                    </div>
+                </div>
+                
+                <div class="back-link">
+                    <a href="/">← Back to Control Panel</a>
+                </div>
+            </div>
+            
+            <div class="control-panel">
+                <h2>Simulation Controls</h2>
+                
+                <div class="status-indicator">
+                    <div class="status-dot" id="status-dot"></div>
+                    <div class="status-text" id="status-text">Checking simulation status...</div>
+                </div>
+                
+                <div class="control-group">
+                    <button class="btn" id="launch-btn" onclick="launchSimulation()">Launch Simulation</button>
+
+                    <button class="btn" id="step-btn" onclick="stepSimulation()" disabled>Step Simulation</button>
+
+                    <button class="btn stop" id="stop-btn" onclick="stopSimulation()" disabled>Stop Simulation</button>
+
+                    <button class="btn btn-secondary" id="reset-btn" onclick="resetSimulation()" style="display: none;">Reset Simulation</button>
+
+                </div>
+                
+                <div class="stats">
+                    <h3>Current Parameters</h3>
+                    <div class="stat-row">
+                        <span class="stat-label">Number of Agents:</span>
+                        <span class="stat-value" id="param-num-agents">100</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Grid Size:</span>
+                        <span class="stat-value" id="param-grid-size">60 x 50</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Staff Members:</span>
+                        <span class="stat-value" id="param-num-staff">20</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Hazards:</span>
+                        <span class="stat-value" id="param-num-hazards">5</span>
+                    </div>
+                </div>
+                
+                <div class="stats">
+                    <h3>Live Statistics</h3>
+                    <div class="stat-row">
+                        <span class="stat-label">Current Step:</span>
+                        <span class="stat-value" id="current-step">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Total Agents:</span>
+                        <span class="stat-value" id="total-agents">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Evacuated:</span>
+                        <span class="stat-value" id="evacuated-agents">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Remaining:</span>
+                        <span class="stat-value" id="remaining-agents">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Progress:</span>
+                        <span class="stat-value" id="progress">0%</span>
+                    </div>
+                </div>
+                
+                <div class="legend">
+                    <h3>Agent Legend</h3>
+                    <div class="legend-items">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #0066FF;"></div>
+                            <span>Active Person</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #00FF00;"></div>
+                            <span>Evacuated Person</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #FF0000;"></div>
+                            <span>Panicked Person</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color square" style="background: #FFA500;"></div>
+                            <span>Staff/Exit</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color square" style="background: #FF0000;"></div>
+                            <span>Hazard</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let gridWidth = 60;
+        let gridHeight = 50;
+        let updateInterval;
+        let isUpdatingGrid = false; // Flag to prevent multiple simultaneous updates
+        let gridUpdateTimeout = null; // Timeout for debouncing grid updates
+        let lastGridUpdate = 0; // Track last grid update time
+        let gridUpdateCooldown = 500; // Minimum time between grid updates (0.5 seconds for smooth movement)
+        let monitoringIntervals = []; // Store all intervals for cleanup
+        
+        // Initialize page when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Mesa page loaded, initializing...');
+            
+            // Initialize simulation state
+            window.simulationRunning = false;
+            
+            // Initialize grid first with default dimensions
+            initializeGrid(60, 50);
+            
+            // Wait a moment for the grid to be created, then fetch and display data ONCE
+            setTimeout(() => {
+                console.log('Fetching initial data...');
+                // Always show agents on page load, regardless of simulation state
+                updateGrid();
+                updateStatsFromAPI();
+                updateParametersDisplay();
+                checkSimulationStatus();
+                // Don't start monitoring until simulation is launched
+                // startMonitoring();
+            }, 100);
+        });
+        
+        // Function to completely stop all grid updates
+        function stopGridUpdates() {
+            console.log('Stopping all grid updates...');
+            window.simulationRunning = false;
+            clearAllMonitoring();
+            // Don't clear the grid - keep agents visible
+        }
+        
+        // Clean up monitoring when page is unloaded
+        window.addEventListener('beforeunload', function() {
+            clearAllMonitoring();
+        });
+        
+        function initializeGrid(width, height) {
+            const gridContainer = document.getElementById('simulation-grid');
+            gridContainer.innerHTML = '';
+            
+            // Update global variables
+            gridWidth = width || 60;
+            gridHeight = height || 50;
+            
+            console.log(`Initializing grid with dimensions: ${gridWidth} x ${gridHeight}`);
+            
+            for (let y = 0; y < gridHeight; y++) {
+                const row = document.createElement('div');
+                row.className = 'grid-row';
+                
+                for (let x = 0; x < gridWidth; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell';
+                    cell.id = `cell-${x}-${y}`;
+                    row.appendChild(cell);
+                }
+                
+                gridContainer.appendChild(row);
+            }
+        }
+        
+        // Check initial simulation status
+        function checkSimulationStatus() {
+            fetch('/api/simulation-status')
+            .then(response => response.json())
+            .then(data => {
+                updateStatusIndicator(data.status);
+                updateStats(data.data);
+                
+                // Update global simulation running flag
+                window.simulationRunning = (data.status === 'running');
+                
+                if (data.status === 'running') {
+                    enableControls(true);
+                    // Only update grid if simulation is running and we haven't updated recently
+                    if (Date.now() - lastGridUpdate > gridUpdateCooldown) {
+                        debouncedUpdateGrid();
+                    }
+                } else {
+                    // Stop all grid updates when simulation is not running
+                    stopGridUpdates();
+                    
+                    // Check if simulation is completed
+                    if (data.data && data.data.simulation_complete) {
+                        updateStatusIndicator('completed');
+                        document.getElementById('status-text').textContent = 'Simulation Completed';
+                        
+                        // Show reset button and hide launch button for completed simulation
+                        const launchBtn = document.getElementById('launch-btn');
+                        const resetBtn = document.getElementById('reset-btn');
+                        launchBtn.style.display = 'none';
+                        resetBtn.style.display = 'block';
+                        
+                        // Disable step and stop buttons
+                        enableControls(false);
+                        
+                        showCompletionMessage();
+                    } else {
+                        // For stopped (not completed) simulation, show normal controls
+                        enableControls(false);
+                        
+                        // Reset launch button text when simulation is not running
+                        const launchBtn = document.getElementById('launch-btn');
+                        const resetBtn = document.getElementById('reset-btn');
+                        if (launchBtn.textContent === 'Launching...') {
+                            launchBtn.textContent = 'Launch Simulation';
+                        }
+                        
+                        // Show launch button and hide reset button for stopped simulation
+                        launchBtn.style.display = 'block';
+                        resetBtn.style.display = 'none';
+                        
+                        // For new simulations, ensure agents are visible
+                        if (!window.currentAgents || window.currentAgents.length === 0) {
+                            console.log('No agents visible, fetching initial grid data...');
+                            updateGrid();
+                        }
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error checking simulation status:', error);
+                updateStatusIndicator('error');
+                
+                // Set simulation as not running on error and stop updates
+                stopGridUpdates();
+                
+                // Reset launch button on error
+                const launchBtn = document.getElementById('launch-btn');
+                const resetBtn = document.getElementById('reset-btn');
+                if (launchBtn.textContent === 'Launching...') {
+                    launchBtn.textContent = 'Launch Simulation';
+                    launchBtn.disabled = false;
+                }
+                
+                // Show launch button and hide reset button on error
+                launchBtn.style.display = 'block';
+                resetBtn.style.display = 'none';
+                
+                // Ensure agents are visible even on error
+                if (!window.currentAgents || window.currentAgents.length === 0) {
+                    console.log('No agents visible after error, fetching initial grid data...');
+                    updateGrid();
+                }
+            });
+        }
+        
+        function startMonitoring() {
+            console.log('Starting monitoring...');
+            
+            // Clear any existing intervals first
+            clearAllMonitoring();
+            
+            // Single status check interval - every 5 seconds
+            const statusInterval = setInterval(checkSimulationStatus, 5000);
+            monitoringIntervals.push(statusInterval);
+            
+            // Grid update interval - more frequent updates for smooth movement when running
+            const gridInterval = setInterval(() => {
+                // Only update grid if simulation is actively running
+                if (window.simulationRunning && shouldUpdateGrid()) {
+                    console.log('Scheduled grid update for running simulation...');
+                    updateGrid();
+                }
+            }, 1000); // Update every 1 second for smooth movement
+            monitoringIntervals.push(gridInterval);
+            
+            console.log(`Started monitoring with ${monitoringIntervals.length} intervals`);
+        }
+        
+        // Check if grid update is needed
+        function shouldUpdateGrid() {
+            const now = Date.now();
+            const timeSinceLastUpdate = now - lastGridUpdate;
+            
+            // Only update if enough time has passed and we're not already updating
+            if (timeSinceLastUpdate < gridUpdateCooldown || isUpdatingGrid) {
+                return false;
+            }
+            
+            // Only update if we have agents to show
+            if (!window.currentAgents || window.currentAgents.length === 0) {
+                return false;
+            }
+            
+            // Only update if simulation is actually running
+            if (!window.simulationRunning) {
+                return false;
+            }
+            
+            return true;
+        }
+        
+        // Clear all monitoring intervals
+        function clearAllMonitoring() {
+            monitoringIntervals.forEach(interval => {
+                clearInterval(interval);
+            });
+            monitoringIntervals = [];
+            
+            if (updateInterval) {
+                clearInterval(updateInterval);
+                updateInterval = null;
+            }
+            
+            if (gridUpdateTimeout) {
+                clearTimeout(gridUpdateTimeout);
+                gridUpdateTimeout = null;
+            }
+            
+            console.log('Cleared all monitoring intervals');
+        }
+        
+        function updateStatusIndicator(status) {
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+            
+            // Remove all classes
+            statusDot.classList.remove('active', 'error', 'completed');
+            
+            if (status === 'running') {
+                statusDot.classList.add('active');
+                statusText.textContent = 'Simulation Running';
+            } else if (status === 'stopped') {
+                statusText.textContent = 'Simulation Stopped';
+            } else if (status === 'completed') {
+                statusDot.classList.add('completed');
+                statusText.textContent = 'Simulation Completed';
+            } else if (status === 'error') {
+                statusDot.classList.add('error');
+                statusText.textContent = 'Error';
+            }
+        }
+        
+        function updateStats(data) {
+            console.log('Updating stats with data:', data);
+            if (data) {
+                const currentStepElement = document.getElementById('current-step');
+                const totalAgentsElement = document.getElementById('total-agents');
+                const evacuatedAgentsElement = document.getElementById('evacuated-agents');
+                const remainingAgentsElement = document.getElementById('remaining-agents');
+                const progressElement = document.getElementById('progress');
+                
+                if (currentStepElement) currentStepElement.textContent = data.current_step || 0;
+                if (totalAgentsElement) totalAgentsElement.textContent = data.total_agents || 0;
+                if (evacuatedAgentsElement) evacuatedAgentsElement.textContent = data.evacuated_agents || 0;
+                
+                // Calculate remaining agents properly, ensuring it's never negative
+                const totalAgents = data.total_agents || 0;
+                const evacuatedAgents = data.evacuated_agents || 0;
+                const remainingAgents = Math.max(0, totalAgents - evacuatedAgents);
+                
+                if (remainingAgentsElement) remainingAgentsElement.textContent = remainingAgents;
+                if (progressElement) progressElement.textContent = Math.round((data.evacuation_progress || 0) * 100) + '%';
+                
+                console.log('Stats updated successfully');
+            } else {
+                console.warn('No stats data provided to updateStats');
+            }
+        }
+        
+        // Debounced grid update function
+        function debouncedUpdateGrid() {
+            if (gridUpdateTimeout) {
+                clearTimeout(gridUpdateTimeout);
+            }
+            gridUpdateTimeout = setTimeout(() => {
+                updateGrid();
+            }, 200); // 200ms debounce delay
+        }
+        
+        function updateGrid() {
+            // Prevent multiple simultaneous updates
+            if (isUpdatingGrid) {
+                console.log('Grid update already in progress, skipping...');
+                return;
+            }
+            
+            // Check cooldown period only for running simulations
+            if (window.simulationRunning && Date.now() - lastGridUpdate < gridUpdateCooldown) {
+                console.log('Grid update cooldown active, skipping...');
+                return;
+            }
+            
+            isUpdatingGrid = true;
+            console.log('Updating grid...');
+            
+            fetch('/api/mesa/grid')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Grid data received:', data);
+                if (data.status === 'success') {
+                    // Initialize grid with correct dimensions if not already done
+                    if (data.grid_width && data.grid_height && 
+                        (data.grid_width !== gridWidth || data.grid_height !== gridHeight)) {
+                        console.log(`Grid dimensions changed from ${gridWidth}x${gridHeight} to ${data.grid_width}x${data.grid_height}`);
+                        initializeGrid(data.grid_width, data.grid_height);
+                    }
+                    
+                    clearGrid();
+                    if (data.agents && data.agents.length > 0) {
+                        console.log(`Placing ${data.agents.length} agents on grid`);
+                        placeAgents(data.agents);
+                        
+                        // Store agents data for later use
+                        window.currentAgents = data.agents;
+                    } else {
+                        console.warn('No agents received in grid data');
+                    }
+                    
+                    // Update last grid update time
+                    lastGridUpdate = Date.now();
+                } else {
+                    console.error('Grid update failed:', data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error updating grid:', error);
+            })
+            .finally(() => {
+                isUpdatingGrid = false; // Reset flag when update is complete
+            });
+        }
+        
+        function clearGrid() {
+            for (let y = 0; y < gridHeight; y++) {
+                for (let x = 0; x < gridWidth; x++) {
+                    const cell = document.getElementById(`cell-${x}-${y}`);
+                    if (cell) {
+                        cell.innerHTML = '';
+                    }
+                }
+            }
+        }
+        
+        function placeAgents(agents) {
+            if (!agents || !Array.isArray(agents)) {
+                console.warn('No agents data received or invalid format');
+                return;
+            }
+            
+            let placedCount = 0;
+            let outOfBoundsCount = 0;
+            
+            agents.forEach(agent => {
+                if (agent.x >= 0 && agent.x < gridWidth && agent.y >= 0 && agent.y < gridHeight) {
+                    const cell = document.getElementById(`cell-${agent.x}-${agent.y}`);
+                    if (cell) {
+                        const agentElement = document.createElement('div');
+                        agentElement.className = 'agent';
+                        
+                        if (agent.agent_type === 'staff' || agent.agent_type === 'exit' || agent.agent_type === 'hazard') {
+                            agentElement.classList.add('square');
+                        }
+                        
+                        agentElement.style.backgroundColor = agent.color;
+                        agentElement.title = `${agent.agent_type} (ID: ${agent.agent_id})`;
+                        
+                        cell.appendChild(agentElement);
+                        placedCount++;
+                    }
+                } else {
+                    outOfBoundsCount++;
+                    console.warn(`Agent ${agent.agent_id} at position (${agent.x}, ${agent.y}) is out of grid bounds (${gridWidth}x${gridHeight})`);
+                }
+            });
+            
+            if (outOfBoundsCount > 0) {
+                console.warn(`${outOfBoundsCount} agents were out of grid bounds and could not be placed`);
+            }
+            
+            console.log(`Placed ${placedCount} agents on grid`);
+            
+            // Store the agents data for later restoration if needed
+            if (placedCount > 0) {
+                window.currentAgents = agents;
+            }
+        }
+        
+        function restoreAgentsIfNeeded() {
+            // Check if agents are visible on the grid
+            const visibleAgents = document.querySelectorAll('.agent');
+            console.log(`Currently visible agents: ${visibleAgents.length}`);
+            
+            if (visibleAgents.length === 0 && window.currentAgents && window.currentAgents.length > 0) {
+                console.log('No agents visible, restoring from stored data...');
+                placeAgents(window.currentAgents);
+            }
+        }
+        
+        function enableControls(enabled) {
+            const launchBtn = document.getElementById('launch-btn');
+            const stepBtn = document.getElementById('step-btn');
+            const stopBtn = document.getElementById('stop-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            
+            if (enabled) {
+                // Simulation is running - disable launch, enable step/stop, hide reset
+                launchBtn.disabled = true;
+                stepBtn.disabled = false;
+                stopBtn.disabled = false;
+                resetBtn.style.display = 'none';
+            } else {
+                // Simulation is stopped - enable launch, disable step/stop, show reset
+                launchBtn.disabled = false;
+                stepBtn.disabled = true;
+                stopBtn.disabled = true;
+                resetBtn.style.display = 'block';
+            }
+        }
+        
+        function launchSimulation() {
+            // Get current parameter values from the main interface
+            const params = getSimulationParameters();
+            
+            // Show loading state
+            const launchBtn = document.getElementById('launch-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const originalText = launchBtn.textContent;
+            launchBtn.textContent = 'Launching...';
+            launchBtn.disabled = true;
+            
+            // Launch simulation via Flask API
+            fetch('/api/launch-simulation', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(params)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert('Simulation launched successfully!\n\nThe simulation is now running. You can see the agents moving on the grid.');
+                    
+                    // Set simulation as running
+                    window.simulationRunning = true;
+                    
+                    // Show launch button and hide reset button
+                    launchBtn.style.display = 'block';
+                    resetBtn.style.display = 'none';
+                    
+                    // Update button states
+                    enableControls(true);
+                    
+                    // Update status indicator
+                    updateStatusIndicator('running');
+                    
+                    // Immediately update grid to show current agent positions
+                    console.log('Simulation launched, updating grid to show current state...');
+                    updateGrid();
+                    
+                    // Start monitoring
+                    startMonitoring();
+                } else {
+                    console.error('Launch failed:', data.message);
+                    alert('Failed to launch simulation: ' + data.message);
+                    launchBtn.textContent = originalText;
+                    launchBtn.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Launch error:', error);
+                alert('Error launching simulation: ' + error.message);
+                launchBtn.textContent = originalText;
+                launchBtn.disabled = false;
+            });
+        }
+        
+        function stepSimulation() {
+            fetch('/api/step-simulation', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Set simulation as running when stepping
+                    window.simulationRunning = true;
+                    
+                    updateStats(data.data);
+                    
+                    // Immediately update grid to show agent movement
+                    console.log('Step completed, updating grid to show movement...');
+                    updateGrid();
+                } else {
+                    console.error('Step failed:', data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error stepping simulation:', error);
+            });
+        }
+        
+        function stopSimulation() {
+            fetch('/api/stop-simulation', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Set simulation as not running
+                    window.simulationRunning = false;
+                    
+                    updateStatusIndicator('stopped');
+                    enableControls(false);
+                    
+                    // Show reset button and hide launch button
+                    const launchBtn = document.getElementById('launch-btn');
+                    const resetBtn = document.getElementById('reset-btn');
+                    launchBtn.style.display = 'none';
+                    resetBtn.style.display = 'block';
+                    
+                    // Clear grid to show reset state
+                    clearGrid();
+                } else {
+                    console.error('Stop failed:', data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error stopping simulation:', error);
+            });
+        }
+
+        function resetSimulation() {
+            if (confirm('Are you sure you want to reset the simulation? This will clear all agents and restart the simulation from the beginning.')) {
+                fetch('/api/reset-simulation', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert('Simulation reset successfully! The simulation will now restart from the beginning.');
+                        updateStatusIndicator('running'); // Assume it's running after reset
+                        enableControls(true);
+                        updateGrid(); // Update grid to show initial state
+                        updateStatsFromAPI(); // Update stats from API
+                        updateParametersDisplay(); // Update parameters display
+                        startMonitoring(); // Restart monitoring
+                    } else {
+                        console.error('Reset failed:', data.message);
+                        alert('Failed to reset simulation: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error resetting simulation:', error);
+                    alert('Error resetting simulation: ' + error.message);
+                });
+            }
+        }
+
+        function showCompletionMessage() {
+            const gridContainer = document.getElementById('simulation-grid');
+            const completionDiv = document.createElement('div');
+            completionDiv.style.cssText = `
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(39, 174, 96, 0.9);
+                color: white;
+                padding: 20px 40px;
+                border-radius: 10px;
+                font-size: 1.2em;
+                font-weight: bold;
+                text-align: center;
+                z-index: 1000;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            `;
+            completionDiv.innerHTML = `
+                <div>🎉 Simulation Completed!</div>
+                <div style="font-size: 0.8em; margin-top: 10px;">All agents have been evacuated successfully</div>
+            `;
+            
+            // Position the grid container relatively to contain the absolute positioned message
+            gridContainer.style.position = 'relative';
+            gridContainer.appendChild(completionDiv);
+            
+            // Remove message after 5 seconds
+            setTimeout(() => {
+                if (completionDiv.parentNode) {
+                    completionDiv.parentNode.removeChild(completionDiv);
+                }
+            }, 5000);
+        }
+
+        function updateStatsFromAPI() {
+            console.log('Fetching initial stats...');
+            fetch('/api/mesa/stats')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Stats data received:', data);
+                if (data.status === 'success') {
+                    updateStats(data.data);
+                    console.log('Stats updated successfully');
+                } else {
+                    console.error('Stats update failed:', data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching initial stats:', error);
+            });
+        }
+        
+        function updateParametersDisplay() {
+            console.log('Fetching current simulation parameters...');
+            fetch('/api/simulation-parameters')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Parameters data received:', data);
+                if (data.status === 'success') {
+                    const params = data.data;
+                    document.getElementById('param-num-agents').textContent = params.num_agents || 100;
+                    document.getElementById('param-grid-size').textContent = `${params.grid_width || 60} x ${params.grid_height || 50}`;
+                    document.getElementById('param-num-staff').textContent = params.num_staff || 20;
+                    document.getElementById('param-num-hazards').textContent = params.num_hazards || 5;
+                    console.log('Parameters display updated successfully');
+                } else {
+                    console.error('Parameters update failed:', data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching parameters:', error);
+            });
+        }
+        
+        function getSimulationParameters() {
+            // Try to get parameters from the main page
+            try {
+                // Get parameters from localStorage if they were saved
+                const savedParams = localStorage.getItem('simulationParameters');
+                if (savedParams) {
+                    return JSON.parse(savedParams);
+                }
+            } catch (e) {
+                console.warn('Could not load saved parameters:', e);
+            }
+            
+            // Default parameters if none are available
+            return {
+                num_agents: 100,
+                grid_width: 60,
+                grid_height: 50,
+                num_staff: 20,
+                num_hazards: 5,
+                base_speed: 1.0,
+                reaction_delay: 10,
+                panic_threshold: 0.7
+            };
+        }
+    </script>
+</body>
+</html>
